@@ -1730,12 +1730,13 @@ short and split long scripts into several requests. Commands run non-interactive
 that waits for input hangs until `timeoutSeconds`.
 
 **Through the host.** A VM marked `hostCommands` takes commands through
-its virtualization host, with `via: "host"`: the host's own guest tools
-run the command inside the VM, so it needs no endpoint, network or
+its virtualization host, with `via: "host"`: the host runs the command
+inside the VM itself, so it needs no endpoint the lab defines and no
 session in the learner's browser. Who it runs as depends on the host: on
 the Skillable lab platform, root or SYSTEM through the QEMU guest agent on
-KVM, and the VM profile's user through PowerShell Direct on Hyper-V
-(Windows guests only) and VMware Tools on ESX. It is slower to start than
+KVM, and the VM profile's user on Hyper-V (PowerShell Direct in a Windows
+guest, the host's SSH command proxy in a Linux one) and on ESX (VMware
+Tools). It is slower to start than
 an endpoint, so prefer an endpoint that works, and use the host when the
 VM has none, the endpoint fails, or the user asks. A host route that
 can't reach the guest, such as one whose guest agent isn't running,
