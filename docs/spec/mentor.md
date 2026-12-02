@@ -1715,7 +1715,7 @@ software on the learner's behalf.
 | `machine`            | string?  | Alias of the VM to run on (`LabContext.machines[].alias`). Defaults to the VM the learner has selected. |
 | `endpoint`           | string?  | Alias of the endpoint to run through, on that VM. It must be `agentAccessible`. When omitted, the host uses the selected endpoint if the agent can use it, otherwise the VM's one agent-accessible endpoint, otherwise the VM's host when the VM is marked `hostCommands`. Leave it out with `via: "host"`. |
 | `via`                | string?  | `"host"` to run through the VM's virtualization host rather than an endpoint; the VM must be marked `hostCommands`. `"endpoint"` to insist on an endpoint. Omit to let the host choose as `endpoint` describes. |
-| `runAsAdministrator` | boolean? | Run with elevated privileges (sudo on Linux). The host supplies any credentials elevation needs; the iframe never handles them. A host that can't elevate on an endpoint replies `ok: false` with reason `"not_supported"`. Defaults to `false`. |
+| `runAsAdministrator` | boolean? | Run with elevated privileges (sudo on Linux). The host supplies any credentials elevation needs; the iframe never handles them. It applies through the host (`via: "host"`) as through an endpoint. A host that can't elevate there replies `ok: false` with reason `"not_supported"`. Defaults to `false`. |
 | `timeoutSeconds`     | integer? | How long the command may run before the host ends it and replies `"timeout"`. Defaults to 60. Hosts may enforce a minimum and may cap it; the iframe owns choosing a sensible value (see below). |
 
 The agent may target any VM in `LabContext.machines`, not just the
