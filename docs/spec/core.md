@@ -1065,6 +1065,8 @@ within a page are a lab-authoring concept and are not modeled here.
 |--------------------|------------------------------|-------|
 | `labId`            | string?                      | Stable id of the lab. |
 | `labTitle`         | string?                      | Human-readable title. |
+| `virtualizationPlatform` | string?               | The virtualization platform the lab's machines run on: `"hyperv"`, `"esx"` or `"kvm"`. Absent or `null` when the lab has no machines on one, or the host doesn't say. An agent can offer platform-specific help, such as setup that only applies on Hyper-V, only where this names that platform. Receivers must tolerate unknown values. |
+| `cloudPlatform`    | string?                      | The cloud platform the lab's cloud resources run on: `"azure"`, `"aws"`, `"gcp"` or `"m365"`. Absent or `null` when the lab has none, or the host doesn't say. Receivers must tolerate unknown values. |
 | `currentPageIndex` | integer?                     | **Zero-based** index of the page the learner is on. |
 | `totalPages`       | integer?                     | Total number of pages. |
 | `pageTitle`        | string?                      | The page's heading text, if it starts with one. When absent, display as `Page {currentPageIndex + 1}`. |
