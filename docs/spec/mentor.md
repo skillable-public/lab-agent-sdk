@@ -1711,9 +1711,10 @@ software on the learner's behalf.
 
 | Field                | Type     | Notes |
 |----------------------|----------|-------|
-| `command`            | string   | Shell command. On an `ssh` endpoint the host runs it with bash; on a `powershell` endpoint, with Windows PowerShell. It runs as the endpoint's user. |
+| `command`            | string   | Shell command. On an `ssh` endpoint the host runs it with bash; on a `powershell` endpoint, with Windows PowerShell. It runs as the endpoint's user. Through the host it runs with bash in a Linux VM and Windows PowerShell in a Windows VM, as the host's guest tools run it (see below). |
 | `machine`            | string?  | Alias of the VM to run on (`LabContext.machines[].alias`). Defaults to the VM the learner has selected. |
-| `endpoint`           | string?  | Alias of the endpoint to run through, on that VM. It must be `agentAccessible`. When omitted, the host uses the selected endpoint if the agent can use it, otherwise the VM's one agent-accessible endpoint. |
+| `endpoint`           | string?  | Alias of the endpoint to run through, on that VM. It must be `agentAccessible`. When omitted, the host uses the selected endpoint if the agent can use it, otherwise the VM's one agent-accessible endpoint, otherwise the VM's host when the VM is marked `hostCommands`. Leave it out with `via: "host"`. |
+| `via`                | string?  | `"host"` to run through the VM's virtualization host rather than an endpoint; the VM must be marked `hostCommands`. `"endpoint"` to insist on an endpoint. Omit to let the host choose as `endpoint` describes. |
 | `runAsAdministrator` | boolean? | Run with elevated privileges (sudo on Linux). The host supplies any credentials elevation needs; the iframe never handles them. A host that can't elevate on an endpoint replies `ok: false` with reason `"not_supported"`. Defaults to `false`. |
 | `timeoutSeconds`     | integer? | How long the command may run before the host ends it and replies `"timeout"`. Defaults to 60. Hosts may enforce a minimum and may cap it; the iframe owns choosing a sensible value (see below). |
 
@@ -1727,6 +1728,19 @@ reason `"failed"` and a `message` naming the problem. Hosts may also
 limit command length and how many commands run at once; keep commands
 short and split long scripts into several requests. Commands run non-interactively: anything
 that waits for input hangs until `timeoutSeconds`.
+
+**Through the host.** A VM marked `hostCommands` takes commands through
+its virtualization host, with `via: "host"`: the host's own guest tools
+run the command inside the VM, so it needs no endpoint, network or
+session in the learner's browser. Who it runs as depends on the host: on
+the Skillable lab platform, root or SYSTEM through the QEMU guest agent on
+KVM, and the VM profile's user through PowerShell Direct on Hyper-V
+(Windows guests only) and VMware Tools on ESX. It is slower to start than
+an endpoint, so prefer an endpoint that works, and use the host when the
+VM has none, the endpoint fails, or the user asks. A host route that
+can't reach the guest, such as one whose guest agent isn't running,
+replies `ok: false` with a `message` saying what is missing. Runs through
+the host are gated by `runHostCommands` as well as `runCommands`.
 
 **Endpoints only the agent uses.** Every `agentAccessible` endpoint
 works in every mode and every run, including one hidden from learners
@@ -1810,8 +1824,9 @@ Carries what the command printed and how it exited.
 | `stdout`   | string   | Standard output. Empty string when there was none or `ok` is `false`. Hosts may truncate very large output, or refuse it with `ok: false` and reason `"failed"`. |
 | `stderr`   | string   | Standard error, same rules as `stdout`. Hosts that run commands through a terminal may merge standard error into `stdout` and leave this empty, so don't read an empty `stderr` as "no errors". |
 | `exitCode` | integer? | Process exit code when `ok` is `true`; `null` otherwise. |
-| `reason`   | string?  | Failure category when `ok` is `false`: `"not_allowed"` (the policy's `runCommands` or `actInEnvironment` is off, or the action cap is reached), `"asking"` and `"declined"` (see [section 8](#8-asking-first)), `"not_supported"` (the active environment can't run commands, or can't run this one as requested, such as elevation on an endpoint that doesn't support it; this applies to the request, not the capability, so later commands may still succeed), `"not_available"` (no environment selected, or it isn't reachable; usually transient, so retrying later may succeed), `"timeout"` (the command outlived `timeoutSeconds`), `"cancelled"` (the iframe cancelled it with `agent.environment.command.cancel` while it was running; the host ended it on the VM, but it may have partly run; `message` is `"The command was cancelled."`), `"failed"` (anything else, including a target that can't be resolved and a command the host refuses, such as one over its length limit or one sent while too many of the lab's commands are already running). `null` when `ok` is `true`. |
+| `reason`   | string?  | Failure category when `ok` is `false`: `"not_allowed"` (the policy's `runCommands` or `actInEnvironment` is off, `runHostCommands` is off for a run through the host, or the action cap is reached), `"asking"` and `"declined"` (see [section 8](#8-asking-first)), `"not_supported"` (the active environment can't run commands, or can't run this one as requested, such as elevation on an endpoint that doesn't support it; this applies to the request, not the capability, so later commands may still succeed), `"not_available"` (no environment selected, or it isn't reachable; usually transient, so retrying later may succeed), `"timeout"` (the command outlived `timeoutSeconds`), `"cancelled"` (the iframe cancelled it with `agent.environment.command.cancel` while it was running; the host ended it on the VM, but it may have partly run; `message` is `"The command was cancelled."`), `"failed"` (anything else, including a target that can't be resolved and a command the host refuses, such as one over its length limit or one sent while too many of the lab's commands are already running). `null` when `ok` is `true`. |
 | `message`  | string?  | Human-readable detail for `reason`. `null` when `ok` is `true`. |
+| `via`      | string?  | `"host"` when the command ran, or was tried, through the VM's virtualization host. Absent for an endpoint. |
 | `shell`    | string?  | The language the command was run as: `"bash"` or `"powershell"`. Absent when the host doesn't say, or the command was refused before a shell was chosen. A host may not know an endpoint's shell before it connects, so an agent that wrote the command for the other language can see why it failed and rewrite it. Receivers must tolerate unknown values. |
 
 Hosts advertise this response in `host.session.init.capabilities` only for labs

@@ -998,6 +998,7 @@ object leaves out is off, and a number it leaves out is no limit.
 | `actionsPerRequest` | integer, or absent | The most console actions per learner message, background commands included, even after "Allow for this lab". Absent is no limit. |
 | `typeCredentials` | `off`, `on` | Typing lab credentials. Also needs `actInEnvironment` above `off`. |
 | `runCommands` | `off`, `on` | Running commands through agent-accessible endpoints. Also needs `actInEnvironment` above `off`, and with `ask` the learner is asked first. Counts toward `actionsPerRequest`. |
+| `runHostCommands` | `off`, `on` | Also running them through a VM's virtualization host, in the VMs marked `hostCommands`. Also needs `runCommands`, and is gated the same way. |
 | `checkTasks` | `off`, `on` | Checking off instruction tasks. |
 | `activities` | `off`, `question`, `full` | Listing activities: as the learner sees them, or with their whole definitions. A learner's is at most `question`. |
 | `setVariables` | `off`, `on` | Setting lab variables. Author only. |
@@ -1113,6 +1114,7 @@ Each `LabMachine`:
 | `name`           | string?          | Display name, as the learner sees it. |
 | `os`             | string?          | Operating system, as the author described it. |
 | `studentVisible` | boolean          | Whether the learner can see this VM. Agents may act on hidden VMs; say so when you do. |
+| `hostCommands`   | boolean          | Whether `agent.environment.command.request` may run commands in this VM through its virtualization host, with `via: "host"`, needing no endpoint or network. On the Skillable lab platform, that is a VM the author opted in, on a host and guest OS that support it, with the policy's `runHostCommands` on. Absent means `false`. See [mentor.md](./mentor.md#9-background-commands). |
 | `endpoints`      | LabEndpoint[]    | Ways into the VM (SSH, PowerShell, RDP, HTTP, etc.). A learner's catalog, or an author's in learner view, lists only the endpoints the learner can see or the agent can use. |
 
 Each `LabEndpoint`:

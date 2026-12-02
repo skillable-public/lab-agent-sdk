@@ -137,9 +137,9 @@ list the fields of success.
 | `host.environment.tourEnded` | H>A | event | `requestId`, `completed`, `reason`, `step`, `steps` | `reason` includes `"text_gone"` and `"scrolled_away"`. | [mentor](./mentor.md#hostenvironmenttourended) |
 | `host.environment.markEnded` | H>A | event | `requestId`, `reason` | `reason` includes `"agent_input"`, `"text_gone"` and `"scrolled_away"`. | [mentor](./mentor.md#hostenvironmentmarkended) |
 | `host.environment.actInEnvironmentAnswered` | H>A | event | `answer` | `allowed`, `allowedForLab` or `declined`, as the learner answers the Ask-first question. Not a learner message. | [mentor](./mentor.md#hostenvironmenthandsonanswered) |
-| `agent.environment.command.request` | A>H | `host.environment.command.response` | `command`, `machine?`, `endpoint?`, `runAsAdministrator?`, `timeoutSeconds?` | `runCommands` and `actInEnvironment`, counts toward the cap. Wait `timeoutSeconds` plus 30 seconds. | [mentor](./mentor.md#agentenvironmentcommandrequest) |
+| `agent.environment.command.request` | A>H | `host.environment.command.response` | `command`, `machine?`, `endpoint?`, `via?`, `runAsAdministrator?`, `timeoutSeconds?` | `runCommands` and `actInEnvironment` (and `runHostCommands` with `via: "host"`), counts toward the cap. Wait `timeoutSeconds` plus 30 seconds. | [mentor](./mentor.md#agentenvironmentcommandrequest) |
 | `agent.environment.command.cancel` | A>H | event | `requestId` | The original request answers `"cancelled"`. | [mentor](./mentor.md#agentenvironmentcommandcancel) |
-| `host.environment.command.response` | H>A | `agent.environment.command.request` | `ok`, `stdout`, `stderr`, `exitCode`, `shell?` | | [mentor](./mentor.md#hostenvironmentcommandresponse) |
+| `host.environment.command.response` | H>A | `agent.environment.command.request` | `ok`, `stdout`, `stderr`, `exitCode`, `shell?`, `via?` | | [mentor](./mentor.md#hostenvironmentcommandresponse) |
 
 ## run
 
