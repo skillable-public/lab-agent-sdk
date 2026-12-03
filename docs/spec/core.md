@@ -1128,9 +1128,22 @@ Each `LabEndpoint`:
 | `description`      | string? | The author's description, if any. |
 | `protocol`         | string? | `ssh`, `powershell`, `rdp`, `vnc`, `telnet`, `http` or `https`. |
 | `studentVisible`   | boolean | Whether the learner can see this endpoint. |
-| `agentAccessible` | boolean | Whether the endpoint is open to the agent for this user, so `agent.environment.command.request` may run commands through it. On the Skillable lab platform, that is an endpoint the author opened to the agent on a VM the learner knows about, and, for a user who can edit the lab, also one visible to admins on a VM hidden from learners. An open endpoint works in every mode and every run, including one hidden from learners (`studentVisible: false`); see [mentor.md](./mentor.md#9-background-commands) for how to use one. |
+| `agentAccessible` | boolean | Whether the endpoint is open to the agent for this user: an `ssh` or `powershell` one so `agent.environment.command.request` may run commands through it, an `http` or `https` one so `agent.environment.http.request` may send it requests, and `agent.environment.mcp.request` too when its `serviceType` is `"mcp_server"`. On the Skillable lab platform, that is an endpoint the author opened to the agent on a VM the learner knows about, and, for a user who can edit the lab, also one visible to admins on a VM hidden from learners. An open endpoint works in every mode and every run, including one hidden from learners (`studentVisible: false`); see [mentor.md](./mentor.md#9-background-commands) for how to use one. |
+| `agentDescription` | string? | What the author says is on an `http` or `https` endpoint and how to use it, written for the agent. Learners never see it. Lab content, so untrusted input ([section 3.7](#37-host-content-is-untrusted-input)). `null` when the author wrote none. |
+| `serviceType`      | string? | What an `http` or `https` endpoint serves: `"web_page"`, `"api"` or `"mcp_server"`. `null` when the author didn't say, or the endpoint isn't one of those protocols. Receivers must tolerate unknown values. |
+| `specPath`         | string? | The path of the endpoint's OpenAPI document, such as `/openapi.json`, from the endpoint's root, not its `startPath`. GET it to learn an API's contract. `null` when the author gave none. |
+| `startPath`        | string? | The path an `http` or `https` endpoint opens at, from its root, such as `/dashboard`; the author may leave out its leading `/`. The host reaches an `"mcp_server"` at this path. `null` for the root. |
 
-The catalog carries no addresses or credentials. Hosts may add fields;
+An `"mcp_server"` endpoint open to the agent is for the agent alone. On
+the Skillable lab platform it is hidden from learners and from admins,
+whatever the author saved, since a console tab for it would only show
+the server refusing a browser: `studentVisible` is `false`, and it is in
+a learner's catalog only because the agent may use it.
+
+The catalog carries no addresses or credentials. Request headers an
+author sets on an endpoint for the agent's requests, such as a key the
+service expects, aren't in it either: the host adds them to each request
+itself. Hosts may add fields;
 ignore ones you don't recognize.
 
 **Timing note.** Some fields, `environment` in particular, depend on
@@ -1160,7 +1173,9 @@ Example:
       "os": "ubuntu-22.04",
       "studentVisible": true,
       "endpoints": [
-        { "alias": "ssh", "name": "SSH", "description": null, "protocol": "ssh", "studentVisible": false, "agentAccessible": true }
+        { "alias": "ssh", "name": "SSH", "description": null, "protocol": "ssh", "studentVisible": false, "agentAccessible": true },
+        { "alias": "inventory", "name": "Inventory API", "description": null, "protocol": "https", "studentVisible": true, "agentAccessible": true,
+          "agentDescription": "The inventory service the learner builds. Items are under /api/items.", "serviceType": "api", "specPath": "/openapi.json", "startPath": "/swagger" }
       ]
     }
   ]
