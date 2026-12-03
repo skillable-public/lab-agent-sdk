@@ -421,6 +421,12 @@ To read a terminal, prefer
 which is exact and cheaper; take a screenshot of a terminal when its
 colors or layout matter.
 
+A web page an endpoint serves is shown in a frame no screenshot
+reaches. When [`LabContext.environment.console`](./core.md#10-labcontext)
+is `"web"`, don't take one: read the page with
+[`agent.environment.http.request`](#agentenvironmenthttprequest) when
+the endpoint is `agentAccessible`.
+
 The host correlates the response by echoing the envelope `id` of this
 request on its `host.environment.screenshot.response`. Always assign an
 `id` so concurrent requests don't get mixed up.
