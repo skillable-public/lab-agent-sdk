@@ -1856,9 +1856,10 @@ gateway) and hands back the reply. The agent names the VM and the
 endpoint by alias, and a path on the endpoint, never a host or an
 address, and the host sends a request nowhere else.
 
-A request acts in the lab like a command, so it is gated the same way:
-the policy's `runCommands`, and `actInEnvironment` as at the top of this
-section, asking first with `ask`. Each request counts toward the cap.
+An endpoint marked `agentAccessible` is what opens its service to the
+agent; the policy's `runCommands` covers only commands. A request acts in
+the lab, so `actInEnvironment` gates it as at the top of this section,
+asking first with `ask`, and each request counts toward the cap.
 
 - **The author's headers.** Request headers the author set on the
   endpoint, such as a key the service expects, go out with every
@@ -1944,7 +1945,7 @@ request.
 | `headers`   | object?  | The reply's headers, when `ok` is `true`: names and values, with the values of a header sent more than once joined with `", "`. |
 | `body`      | string?  | The reply's body, when `ok` is `true`, decoded by its `Content-Type` charset, or UTF-8. Only text is returned: a reply whose `Content-Type` is `text/*`, JSON, XML, JavaScript, YAML or form data, or that has none. Any other body is described instead, such as `"[image/png content, 48213 bytes, not shown]"`. Empty when there was none. |
 | `truncated` | boolean? | `true` when the body was cut short: past 262,144 bytes (256 KB), or when the timeout ran out while it was arriving, so `body` is what arrived. |
-| `reason`    | string?  | Failure category when `ok` is `false`: `"not_allowed"` (the policy's `runCommands` or `actInEnvironment` is off, or the action cap is reached), `"asking"` and `"declined"` (see [section 8](#8-asking-first)), `"not_supported"` (the agent isn't active for this user), `"not_available"` (no VM named and none selected, or the endpoint isn't reachable right now; usually transient), `"timeout"` (the endpoint didn't answer within `timeoutSeconds`, or the host gave up waiting), `"cancelled"` (see `agent.environment.http.cancel`), `"failed"` (anything else, including a method, path, header or body the host refuses, a target that can't be resolved, and a request sent while another runs). `null` when `ok` is `true`. Receivers must tolerate unknown values. |
+| `reason`    | string?  | Failure category when `ok` is `false`: `"not_allowed"` (the policy's `actInEnvironment` is off, or the action cap is reached), `"asking"` and `"declined"` (see [section 8](#8-asking-first)), `"not_supported"` (the agent isn't active for this user), `"not_available"` (no VM named and none selected, or the endpoint isn't reachable right now; usually transient), `"timeout"` (the endpoint didn't answer within `timeoutSeconds`, or the host gave up waiting), `"cancelled"` (see `agent.environment.http.cancel`), `"failed"` (anything else, including a method, path, header or body the host refuses, a target that can't be resolved, and a request sent while another runs). `null` when `ok` is `true`. Receivers must tolerate unknown values. |
 | `message`   | string?  | Human-readable detail for `reason`, written so a model can act on it. `null` when `ok` is `true`. |
 
 ### `agent.environment.mcp.request`
