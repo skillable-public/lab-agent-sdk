@@ -1037,7 +1037,7 @@ These reasons apply across areas:
 | `declined` | The learner answered "Not now" to the Ask-first question for their current message. | Don't retry until the learner sends another message. Explain how they can do it themselves. |
 | `asking` | The host is asking the learner whether the agent may work in the console. Nothing was done. | Say you'll carry on once the learner allows it, without asking them to tell you. Retry when `host.environment.actInEnvironmentAnswered` brings `allowed` or `allowedForLab`, or on their next message. |
 | `too_many` | A limit on stored items is reached, such as open suggestions or signals for the lab. | Stop sending that kind of item for this lab. |
-| `already_answered` | The activity was already submitted and takes no more attempts, or a QA run already submitted it. | Don't resubmit. Read the result instead. |
+| `already_answered` | The activity was already submitted and takes no more attempts (a build run may submit it again), or a QA run already submitted it. | Don't resubmit. Read the result instead. |
 | `not_supported` | The host, this lab or this console can't do it at all. | Treat it as unavailable for the rest of the session, unless the section says it applies to the request only. |
 | `stale` | The request depends on a screenshot, text or an activity's values that no longer match what is on screen, on the page or in the activity. | Take a new screenshot, or read the page or list the activities again, and retry. |
 | `failed` | Anything else, including a malformed request. | Read `message`; fix the request or give up. |

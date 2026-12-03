@@ -87,20 +87,20 @@ capabilities.
 |--------------|-----------|-------|
 | `ok`         | boolean   | `true` with the list. |
 | `level`      | string    | `"question"` or `"full"`: what the list holds. It can be `"question"` under a `full` policy, when the user may not edit the lab's activities. |
-| `activities` | object[]  | One entry for each place an activity is drawn on the instructions, in page order. |
+| `activities` | object[]  | One entry for each place an activity is drawn on the instructions, in page order. At `"full"`, then one for each activity no page shows yet ([below](#activities-no-page-shows-yet)). |
 | `reason`, `message` | string? | When `ok` is `false`: `"not_allowed"` (the policy's `activities` is `off`) or `"failed"`. |
 
 Each entry:
 
 | Field             | Type      | Notes |
 |-------------------|-----------|-------|
-| `key`             | string    | `alias#index`: the activity's alias and the index its result is recorded under. Unique in the list. |
+| `key`             | string    | `alias#index`: the activity's alias and the index its result is recorded under. The alias alone for an activity no page shows yet. Unique in the list. |
 | `alias`           | string    | As in `@lab.Activity(alias)`. |
 | `id`              | number    | The activity's id. |
 | `type`            | string?   | `"multipleChoiceSingleAnswer"`, `"multipleChoiceMultipleAnswer"`, `"shortAnswer"`, `"shortAnswerRegex"`, `"automated"` (a script checks it), `"code"` or `"vision"`. Receivers must tolerate unknown values. |
-| `page`            | integer   | **Zero-based** page it is on. |
-| `question`        | string?   | The question or task text as the page shows it. |
-| `choices`         | object[]  | For a multiple-choice question, `{ id, text }` for each choice as the page shows it. Empty otherwise. |
+| `page`            | integer?  | **Zero-based** page it is on. `null` for an activity no page shows yet. |
+| `question`        | string?   | The question or task text as the page shows it, or as the lab defines it for an activity no page shows yet. |
+| `choices`         | object[]  | For a multiple-choice question, `{ id, text }` for each choice as the page shows it, or as the lab defines it for an activity no page shows yet. Empty otherwise. |
 | `scored`          | boolean   | Whether it counts toward the lab's score. |
 | `maxScore`        | number?   | What it scores at most. |
 | `answered`        | boolean   | Whether it was already answered or evaluated. |
@@ -123,7 +123,25 @@ Each entry:
 
 **During a QA run** the definitions are held back: an entry carries one
 only once that activity was answered or evaluated. See
-[qa.md](./qa.md#one-submission-per-activity).
+[qa.md](./qa.md#one-submission-per-activity). A build run gets every
+entry's definition.
+
+#### Activities no page shows yet
+
+The lab can define an activity that no page shows yet, because the
+instructions don't place it with `@lab.Activity(alias)`. The list
+holds such an activity only at `"full"`, and never during a QA run:
+once, after the activities the pages draw, with `page` `null` and
+`key` its alias alone. Its `question` and `choices` are the lab's
+definition, since no page renders them, and it carries its
+`definition` like every entry at `"full"`. An activity in an activity
+group is never listed this way.
+
+It can't be answered or evaluated:
+[`agent.activities.answer.request`](#agentactivitiesanswerrequest) and
+[`agent.activities.evaluate.request`](#agentactivitiesevaluaterequest)
+answer `not_found` until the instructions place it. It can still be
+edited by its alias, as `{ kind: "activity", alias }`.
 
 ### `agent.activities.answer.request`
 
@@ -155,7 +173,7 @@ take a while: allow 5 minutes.
 | `maxScore`        | number?  | What it scores at most. |
 | `attemptsUsed`    | integer  | Attempts the lab has counted, this one included. |
 | `attemptsAllowed` | integer? | Attempts the lab takes. `null` for no limit. |
-| `reason`          | string?  | When `ok` is `false`: `"not_allowed"` (see above), `"not_found"` (no activity with that alias on the instructions), `"not_supported"` (not a question, a question the lab grades only when it is scored, or a preview of the lab), `"already_answered"` (answered and takes no more attempts, or already submitted in this QA run), `"timeout"` (no result within 5 minutes), `"failed"` (anything else, such as a choice id that isn't the question's, or empty text). |
+| `reason`          | string?  | When `ok` is `false`: `"not_allowed"` (see above), `"not_found"` (no activity with that alias on the instructions, or one no page shows yet), `"not_supported"` (not a question, a question the lab grades only when it is scored, or a preview of the lab), `"already_answered"` (answered and takes no more attempts, outside a build run, or already submitted in this QA run), `"timeout"` (no result within 5 minutes), `"failed"` (anything else, such as a choice id that isn't the question's, or empty text). |
 | `message`         | string?  | Human-readable detail. |
 
 ### `host.activities.completed`
@@ -189,14 +207,17 @@ response.
 
 Allowed when the policy's `evaluateActivities` is `on`, which only an
 author policy can be. A QA run may run checks while still seeing only
-what learners see.
+what learners see, and submits each activity once
+([qa.md](./qa.md#one-submission-per-activity)). A build run, for an
+author who may edit the lab's activities, may answer or evaluate an
+activity again after fixing it, whatever retries the activity allows.
 
 ### `host.activities.evaluate.response`
 
 | Field     | Type     | Notes |
 |-----------|----------|-------|
 | `ok`      | boolean  | `true` when the activity was evaluated and gave a result, whether it passed or not. |
-| `reason`  | string?  | When `ok` is `false`: `"not_allowed"` (the policy's `evaluateActivities` is off), `"not_supported"` (the lab is a preview, or the activity has no evaluate button and is graded when the lab is scored), `"not_found"` (no activity with that alias that can be evaluated), `"not_answered"` (a question with no answer chosen), `"already_answered"` (a QA run already submitted it), `"timeout"` (no result within 5 minutes), `"failed"` (anything else, including a missing `alias`, the activity already being evaluated or taking no more attempts, the evaluation not starting, or ending without a result, as when the lab hits an error running a script). `null` when `ok` is `true`. Receivers must tolerate unknown values. |
+| `reason`  | string?  | When `ok` is `false`: `"not_allowed"` (the policy's `evaluateActivities` is off), `"not_supported"` (the lab is a preview, or the activity has no evaluate button and is graded when the lab is scored), `"not_found"` (no activity with that alias that can be evaluated, including one no page shows yet), `"not_answered"` (a question with no answer chosen), `"already_answered"` (a QA run already submitted it), `"timeout"` (no result within 5 minutes), `"failed"` (anything else, including a missing `alias`, the activity already being evaluated or, outside a build run, taking no more attempts, the evaluation not starting, or ending without a result, as when the lab hits an error running a script). `null` when `ok` is `true`. Receivers must tolerate unknown values. |
 | `message` | string?  | Human-readable detail for `reason`, written so a model can act on it. `null` when `ok` is `true`. |
 | `passed`  | boolean? | `true` when the activity passed, `false` when it didn't. `null` for an activity with no right answer; absent or `null` when `ok` is `false`. |
 | `kind`    | string?  | `"question"`, `"script"`, `"code"` or `"vision"`. Given once the activity is found, whether or not it was evaluated; absent or `null` when the host can't tell. Receivers must tolerate unknown values. |

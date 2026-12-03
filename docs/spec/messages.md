@@ -75,10 +75,10 @@ list the fields of success.
 | Message | Dir | Pair | Payload | Limits and notes | Spec |
 |---|---|---|---|---|---|
 | `agent.activities.list.request` | A>H | `host.activities.list.response` | none | Needs `activities` above `off`. | [author](./author.md#agentactivitieslistrequest) |
-| `host.activities.list.response` | H>A | `agent.activities.list.request` | `ok`, `level`, `activities[]` (`key`, `alias`, `id`, `type`, `page`, `question`, `choices`, `scored`, `maxScore`, `answered`, `passed`, `attemptsUsed`, `attemptsAllowed`, `definition?`) | `definition` at `full` only, held back in a QA run until answered. | [author](./author.md#hostactivitieslistresponse) |
-| `agent.activities.answer.request` | A>H | `host.activities.answer.response` | `alias`, `choiceIds?` or `text?` | Author mode, with `evaluateActivities`. Allow 5 minutes. | [author](./author.md#agentactivitiesanswerrequest) |
+| `host.activities.list.response` | H>A | `agent.activities.list.request` | `ok`, `level`, `activities[]` (`key`, `alias`, `id`, `type`, `page`, `question`, `choices`, `scored`, `maxScore`, `answered`, `passed`, `attemptsUsed`, `attemptsAllowed`, `definition?`) | `definition` at `full` only, held back in a QA run until answered; a build run gets every one. At `full` outside a QA run, also each activity no page shows yet, with `page` null and `key` its alias alone. | [author](./author.md#hostactivitieslistresponse) |
+| `agent.activities.answer.request` | A>H | `host.activities.answer.response` | `alias`, `choiceIds?` or `text?` | Author mode, with `evaluateActivities`. `not_found` for an activity no page shows yet. Allow 5 minutes. | [author](./author.md#agentactivitiesanswerrequest) |
 | `host.activities.answer.response` | H>A | `agent.activities.answer.request` | `ok`, `passed`, `score`, `maxScore`, `attemptsUsed`, `attemptsAllowed` | | [author](./author.md#hostactivitiesanswerresponse) |
-| `agent.activities.evaluate.request` | A>H | `host.activities.evaluate.response` | `alias` | Needs `evaluateActivities`. Allow 5 minutes. | [author](./author.md#agentactivitiesevaluaterequest) |
+| `agent.activities.evaluate.request` | A>H | `host.activities.evaluate.response` | `alias` | Needs `evaluateActivities`. `not_found` for an activity no page shows yet. Allow 5 minutes. | [author](./author.md#agentactivitiesevaluaterequest) |
 | `host.activities.evaluate.response` | H>A | `agent.activities.evaluate.request` | `ok`, `passed`, `kind` | | [author](./author.md#hostactivitiesevaluateresponse) |
 | `host.activities.completed` | H>A | event | `alias`, `passed` | Only for the user's own completions. | [mentor](./mentor.md#hostactivitiescompleted) |
 

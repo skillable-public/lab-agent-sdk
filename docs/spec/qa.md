@@ -356,7 +356,8 @@ Attempts may be limited, so a QA run submits each activity **once**. A
 second submission in the same run, or one for an activity already
 answered or evaluated before the run, is refused with
 `already_answered`. Retries the lab allows a learner are recorded, not
-made.
+made. A build run isn't held to this: it may evaluate an activity again
+after fixing it, whatever retries the activity allows.
 
 ---
 
