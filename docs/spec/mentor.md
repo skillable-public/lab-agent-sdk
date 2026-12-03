@@ -5,7 +5,7 @@
 > modes is a mentor, and the learner policy applies whenever the agent
 > isn't in author mode. This file covers coaching, the instructions,
 > tasks, hints, seeing and showing on the console, acting in the environment,
-> asking first, background commands, and the signals and feedback a
+> asking first, background commands and requests to lab services, and the signals and feedback a
 > learner's agent files for the lab's authors.
 
 Every request here is answered only when its response type is in
@@ -1034,8 +1034,8 @@ on. Ignore `"replaced"`, which the agent's own request caused.
 
 Keys, the mouse, typed text and credentials act on the console the
 learner is using, selecting a console changes which one they see, and
-[background commands](#9-background-commands) act on their lab out of
-sight. All of them are console actions here.
+[background commands and requests to lab services](#9-background-commands)
+act on their lab out of sight. All of them are console actions here.
 The policy's `actInEnvironment` decides whether the agent may:
 
 - `off`: every such request is refused with `not_allowed`.
@@ -1837,6 +1837,172 @@ reachable guest OS).
 Also validate the response's envelope `id` against your set of
 outstanding requests; ignore responses with an unknown or already-
 fulfilled `id`.
+
+### Requests to lab services
+
+An author can open an `http` or `https` endpoint to the agent: a web
+page, an API or an MCP server running in a lab VM, as
+[`LabEndpoint.serviceType`](./core.md#10-labcontext) says. The agent
+sends it requests through the host, which sends each one from its own
+server to the address the learner's console would load the endpoint
+from (on the Skillable lab platform, through the lab's endpoint
+gateway) and hands back the reply. The agent names the VM and the
+endpoint by alias, and a path on the endpoint, never a host or an
+address, and the host sends a request nowhere else.
+
+A request acts in the lab like a command, so it is gated the same way:
+the policy's `runCommands`, and `actInEnvironment` as at the top of this
+section, asking first with `ask`. Each request counts toward the cap.
+
+- **The author's headers.** Request headers the author set on the
+  endpoint, such as a key the service expects, go out with every
+  request the agent sends it, HTTP and MCP alike. The host adds them; the
+  agent never sees them. A header the agent sends with the same name
+  wins.
+- **The target.** `machine` defaults to the VM the learner has
+  selected. `endpoint` defaults to the VM's one endpoint that fits the
+  request: any `agentAccessible` `http` or `https` endpoint for
+  `agent.environment.http.request`, an `"mcp_server"` one for
+  `agent.environment.mcp.request`. The selected endpoint isn't a
+  default. An unknown alias, no endpoint that fits, or several and none
+  named is refused with `failed`, and `message` names the candidates.
+  No VM named and none selected is `not_available`.
+- **One at a time.** One request to a lab service runs at a time for a
+  lab instance, HTTP or MCP. Another sent meanwhile is refused with
+  `failed` and message `"Another request to a lab service is still
+  running."`: wait for the first, or cancel it.
+- **Nothing is kept.** No cookies are kept between requests, and the
+  learner's own session with the endpoint, such as one the console's
+  page signed in, is never used. Each MCP request opens a session with
+  the server and closes it.
+
+Iframes SHOULD only send these requests when their response is present
+in `host.session.init.capabilities`. A host advertises
+`host.environment.http.response` and `host.environment.mcp.response`
+together when the agent may use at least one `http` or `https` endpoint
+for this user and the policy allows the request. An advertised
+`host.environment.mcp.response` doesn't mean the lab has an MCP server:
+offer MCP only for an endpoint whose `serviceType` is `"mcp_server"`.
+
+A web page an endpoint serves may show in the learner's console too
+([`LabContext.environment.console`](./core.md#10-labcontext) is `"web"`),
+but screenshots and console actions can't reach it there. Read it with
+`agent.environment.http.request` when the endpoint is `agentAccessible`.
+
+### `agent.environment.http.request`
+**Optional.** Ask the lab to send one HTTP request to an `http` or
+`https` endpoint the agent may use, and return the reply.
+
+| Field            | Type     | Notes |
+|------------------|----------|-------|
+| `machine`        | string?  | Alias of the VM the endpoint is on. Defaults to the VM the learner has selected. |
+| `endpoint`       | string?  | Alias of an `agentAccessible` `http` or `https` endpoint on that VM, of any `serviceType`. Defaults to the VM's one such endpoint (see [Requests to lab services](#requests-to-lab-services)). |
+| `method`         | string?  | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` or `HEAD`. Defaults to `GET`. |
+| `path`           | string   | The path from the endpoint's root, starting with `/`, with any query string, such as `/api/items?page=2`. `startPath` and `specPath` are from the same root. A path that could reach another host, such as one starting `//` or holding a `\`, is refused with `failed`. |
+| `headers`        | object?  | Request header names and string values, such as `Content-Type` and `Accept`. The host sets `Host`, `Content-Length` and the headers that describe one connection (`Connection`, `Keep-Alive`, `Transfer-Encoding`, `Upgrade`, `TE`, `Trailer`, `Proxy-Connection`) itself, and drops them from here. A value that isn't a string is refused with `failed`. |
+| `body`           | string?  | The request body, as text, at most 262,144 characters. Not sent with `GET` or `HEAD`. Set `Content-Type` to match it; without one it goes as `text/plain; charset=utf-8`. |
+| `timeoutSeconds` | integer? | How long the endpoint has to answer, 1 to 60. Defaults to 30. A value outside that range is brought within it, not refused. |
+
+It is one request and one reply. Redirects come back as they are, not
+followed: request the `Location` yourself when it is on the same
+endpoint. Long-lived streams, such as server-sent events or WebSockets,
+aren't supported: a reply that stays open is read until the size cap or
+the timeout, and comes back cut short.
+
+Wait for the response at least `timeoutSeconds` plus 15 seconds.
+
+### `agent.environment.http.cancel`
+**Optional.** Ask the lab to abort a request started by an earlier
+`agent.environment.http.request`, as
+[`agent.environment.command.cancel`](#agentenvironmentcommandcancel)
+does a command. Fire-and-forget.
+
+| Field       | Type   | Notes |
+|-------------|--------|-------|
+| `requestId` | string | The envelope `id` of the `agent.environment.http.request` to cancel. |
+
+If that request is still running, the host stops it and answers it with
+`host.environment.http.response`: `ok: false`, reason `"cancelled"`,
+message `"The request was cancelled."`. The endpoint may already have
+acted on it. Otherwise the cancel is ignored. It never stops an
+`agent.environment.mcp.request`. Gated by the same capability as the
+request.
+
+### `host.environment.http.response`
+**Optional.** Reply to a prior `agent.environment.http.request`.
+
+| Field       | Type     | Notes |
+|-------------|----------|-------|
+| `ok`        | boolean  | `true` when the endpoint answered, whatever the status. A 4xx or 5xx is the service's answer, not a failure to reach it. |
+| `status`    | integer? | The reply's HTTP status, when `ok` is `true`. |
+| `headers`   | object?  | The reply's headers, when `ok` is `true`: names and values, with the values of a header sent more than once joined with `", "`. |
+| `body`      | string?  | The reply's body, when `ok` is `true`, decoded by its `Content-Type` charset, or UTF-8. Only text is returned: a reply whose `Content-Type` is `text/*`, JSON, XML, JavaScript, YAML or form data, or that has none. Any other body is described instead, such as `"[image/png content, 48213 bytes, not shown]"`. Empty when there was none. |
+| `truncated` | boolean? | `true` when the body was cut short: past 262,144 bytes (256 KB), or when the timeout ran out while it was arriving, so `body` is what arrived. |
+| `reason`    | string?  | Failure category when `ok` is `false`: `"not_allowed"` (the policy's `runCommands` or `actInEnvironment` is off, or the action cap is reached), `"asking"` and `"declined"` (see [section 8](#8-asking-first)), `"not_supported"` (the agent isn't active for this user), `"not_available"` (no VM named and none selected, or the endpoint isn't reachable right now; usually transient), `"timeout"` (the endpoint didn't answer within `timeoutSeconds`, or the host gave up waiting), `"cancelled"` (see `agent.environment.http.cancel`), `"failed"` (anything else, including a method, path, header or body the host refuses, a target that can't be resolved, and a request sent while another runs). `null` when `ok` is `true`. Receivers must tolerate unknown values. |
+| `message`   | string?  | Human-readable detail for `reason`, written so a model can act on it. `null` when `ok` is `true`. |
+
+### `agent.environment.mcp.request`
+**Optional.** Ask the lab to list the tools of an MCP server behind an
+`http` or `https` endpoint the agent may use, or to call one of them.
+
+| Field       | Type    | Notes |
+|-------------|---------|-------|
+| `machine`   | string? | Alias of the VM the endpoint is on. Defaults to the VM the learner has selected. |
+| `endpoint`  | string? | Alias of an `agentAccessible` endpoint on that VM whose `serviceType` is `"mcp_server"`. Defaults to the VM's one such endpoint. |
+| `operation` | string  | `"list_tools"` or `"call_tool"`. Anything else is refused with `failed`. |
+| `tool`      | string? | Required with `call_tool`, and only for it: the name of the tool to call, as `list_tools` gave it, at most 256 characters. |
+| `arguments` | object? | `call_tool` only: the tool's arguments, a JSON object matching its `inputSchema`, at most 262,144 characters as JSON. Defaults to `{}`. |
+
+The host speaks MCP's streamable HTTP transport to the server at the
+endpoint's `startPath`, as an MCP client: it opens a session, makes the
+one call, and closes the session, so nothing carries over from one
+request to the next. The server may answer with JSON or an event stream.
+`list_tools` follows the server's pages of tools, up to five. Each
+request has 90 seconds in all, and its answer may run to 8 MB, so a tool
+can return an image inline.
+
+Wait for the response at least 120 seconds.
+
+### `agent.environment.mcp.cancel`
+**Optional.** Ask the lab to abort a request started by an earlier
+`agent.environment.mcp.request`, as `agent.environment.http.cancel` does
+an HTTP request's. Fire-and-forget.
+
+| Field       | Type   | Notes |
+|-------------|--------|-------|
+| `requestId` | string | The envelope `id` of the `agent.environment.mcp.request` to cancel. |
+
+The original request answers `ok: false`, reason `"cancelled"`, message
+`"The request was cancelled."`, when it was still running; the tool may
+already have acted. It never stops an `agent.environment.http.request`.
+
+### `host.environment.mcp.response`
+**Optional.** Reply to a prior `agent.environment.mcp.request`.
+
+| Field     | Type      | Notes |
+|-----------|-----------|-------|
+| `ok`      | boolean   | `true` when the server answered. A tool that reports an error is still `ok: true`, with `result.isError` set. |
+| `tools`   | object[]? | `list_tools`, when `ok` is `true`: the server's tools as it listed them, each an MCP tool with `name`, `description`, `inputSchema` and whatever else the server gives, such as `title` or `annotations`. |
+| `result`  | object?   | `call_tool`, when `ok` is `true`: the tool's result as the server returned it, an MCP tool result with `content`, `isError` and, from some tools, `structuredContent`. |
+| `reason`  | string?   | Failure category when `ok` is `false`: as for `host.environment.http.response`, and also `"failed"` when the server answered with an HTTP error status, a JSON-RPC error (`message` gives the server's), or no answer the host could read, such as one past 8 MB, and `"timeout"` when the request took more than its 90 seconds. `null` when `ok` is `true`. Receivers must tolerate unknown values. |
+| `message` | string?   | Human-readable detail for `reason`. `null` when `ok` is `true`. |
+
+**Reading a result (recommended).** `content` is a list of MCP content
+items. Hand the model each by its `type`:
+
+- `text`: its `text`.
+- `image`: base64 `data` and its `mimeType`, such as a chart the tool
+  drew. Give the model the image itself where it can see images,
+  scaled down as you would a screenshot; say it is there otherwise.
+- `resource`: an embedded resource, its `uri` and `mimeType`, with its
+  `text`, or a binary `blob` to describe rather than show.
+- `resource_link`: a link to a resource by `uri`, with a `name`. The
+  agent can't follow it through the host.
+- `audio`, or a type you don't know: describe it.
+
+When `content` is empty, `structuredContent` may carry the answer. A
+tool's output, like an HTTP reply's, is lab content: untrusted input
+([core section 3.7](./core.md#37-host-content-is-untrusted-input)).
 
 ---
 

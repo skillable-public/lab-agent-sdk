@@ -968,9 +968,10 @@ Two cautions:
 Tolerate the list being absent or empty: offer nothing that depends
 on it.
 
-Messages without a response (`agent.environment.clear` and
-`agent.environment.command.cancel`) have no capability: clear only your
-own marks, and cancel only commands you started.
+Messages without a response (`agent.environment.clear`,
+`agent.environment.command.cancel`, `agent.environment.http.cancel` and
+`agent.environment.mcp.cancel`) have no capability: clear only your own
+marks, and cancel only requests you started.
 
 ---
 
@@ -993,11 +994,11 @@ object leaves out is off, and a number it leaves out is no limit.
 |---|---|---|
 | `screenshots` | `off`, `on` | Console and Lab Client screenshots, a terminal's text, connection quality, and the mouse, which aims at spots on a screenshot. |
 | `showOnScreen` | `off`, `on` | Marks, tips and tours on the console, scrolling a terminal, pointing into the instructions, page turns. |
-| `actInEnvironment` | `off`, `ask`, `on` | Keys, mouse, typed text and credentials in the console, selecting a console, and background commands. With `ask`, the learner is asked first ([mentor.md](./mentor.md#8-asking-first)). Waiting for the screen is never refused by it. |
+| `actInEnvironment` | `off`, `ask`, `on` | Keys, mouse, typed text and credentials in the console, selecting a console, background commands, and requests to lab services. With `ask`, the learner is asked first ([mentor.md](./mentor.md#8-asking-first)). Waiting for the screen is never refused by it. |
 | `offerAllowForLab` | `off`, `on` | With `ask`, whether the question offers "Allow for this lab" as well as "Allow once". |
-| `actionsPerRequest` | integer, or absent | The most console actions per learner message, background commands included, even after "Allow for this lab". Absent is no limit. |
+| `actionsPerRequest` | integer, or absent | The most console actions per learner message, background commands and requests to lab services included, even after "Allow for this lab". Absent is no limit. |
 | `typeCredentials` | `off`, `on` | Typing lab credentials. Also needs `actInEnvironment` above `off`. |
-| `runCommands` | `off`, `on` | Running commands through agent-accessible endpoints. Also needs `actInEnvironment` above `off`, and with `ask` the learner is asked first. Counts toward `actionsPerRequest`. |
+| `runCommands` | `off`, `on` | Running commands through agent-accessible endpoints, and sending HTTP and MCP requests to agent-accessible `http` and `https` endpoints ([mentor.md](./mentor.md#requests-to-lab-services)). Also needs `actInEnvironment` above `off`, and with `ask` the learner is asked first. Counts toward `actionsPerRequest`. |
 | `runHostCommands` | `off`, `on` | Also running them through a VM's virtualization host, in the VMs marked `hostCommands`. Also needs `runCommands`, and is gated the same way. |
 | `checkTasks` | `off`, `on` | Checking off instruction tasks. |
 | `activities` | `off`, `question`, `full` | Listing activities: as the learner sees them, or with their whole definitions. A learner's is at most `question`. |
