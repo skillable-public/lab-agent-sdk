@@ -89,14 +89,14 @@
   const LEARNER_BASE = {
     screenshots: 'on', showOnScreen: 'on', actInEnvironment: 'ask', offerAllowForLab: 'off', actionsPerRequest: 10,
     typeCredentials: 'on', runCommands: 'on', checkTasks: 'off', activities: 'off', setVariables: 'off',
-    evaluateActivities: 'off', suggestEdits: 'off', pasteImages: 'off',
+    evaluateActivities: 'off', suggestEdits: 'off', pasteImages: 'off', voiceInput: 'on',
     learnerNotice: 'notRequired', scope: 'lab', qaRuns: 'off',
   };
   const POLICIES = {
     ask: { ...LEARNER_BASE },
     actInEnvironment: { ...LEARNER_BASE, actInEnvironment: 'on' },
     lookOnly: { ...LEARNER_BASE, actInEnvironment: 'off', typeCredentials: 'off', runCommands: 'off' },
-    nothing: { ...LEARNER_BASE, screenshots: 'off', showOnScreen: 'off', actInEnvironment: 'off', typeCredentials: 'off', runCommands: 'off' },
+    nothing: { ...LEARNER_BASE, screenshots: 'off', showOnScreen: 'off', actInEnvironment: 'off', typeCredentials: 'off', runCommands: 'off', voiceInput: 'off' },
   };
   const POLICY_KEY = 'lab-simulator::policy';
   function policyName() {
@@ -576,6 +576,8 @@ Feel free to ask the mentor any lingering questions before closing the lab.`,
   }
   function ensureMentorLoaded() {
     if (mentorLoaded || !MENTOR_URL) return;
+    // As a real host does, the iframe may hear the microphone only when the policy allows voice input.
+    if (allows('voiceInput')) $iframe.setAttribute('allow', 'microphone');
     $iframe.src = iframeUrl();
     mentorLoaded = true;
   }

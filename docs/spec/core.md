@@ -117,6 +117,15 @@ Skillable loads your app into an `<iframe>` along these lines:
 You do not control the iframe tag. You control only what you serve at
 the URL and how you behave once loaded.
 
+When the policy allows voice input ([section 9.1](#91-the-policy)), the
+tag also carries `allow="microphone"`, so your agent can use the
+browser's speech recognition. Without it the browser refuses your iframe
+the microphone. A lab page that another site embeds in an iframe of its
+own passes the microphone on only if that iframe allows it too, so check
+before you offer voice input
+(`document.featurePolicy.allowsFeature('microphone')`, where the browser
+has it) and handle a `not-allowed` error.
+
 ### 3.1 URL parameters you may receive
 
 | Param          | Type                 | Meaning |
@@ -698,7 +707,7 @@ The host, in response (abridged):
       "mode": "mentor",
       "prompts": { "organization": "Be encouraging.", "lab": null },
       "qa": { "allowed": false },
-      "policy": { "screenshots": "on", "showOnScreen": "on", "actInEnvironment": "ask", "offerAllowForLab": "on", "actionsPerRequest": 10, "activities": "question", "suggestEdits": "on", "pasteImages": "off", "attachDocuments": "off", "learnerNotice": "required", "scope": "lab", "typeCredentials": "off", "runCommands": "off", "checkTasks": "off", "setVariables": "off", "evaluateActivities": "off", "qaRuns": "off" },
+      "policy": { "screenshots": "on", "showOnScreen": "on", "actInEnvironment": "ask", "offerAllowForLab": "on", "actionsPerRequest": 10, "activities": "question", "suggestEdits": "on", "pasteImages": "off", "attachDocuments": "off", "voiceInput": "on", "learnerNotice": "required", "scope": "lab", "typeCredentials": "off", "runCommands": "off", "checkTasks": "off", "setVariables": "off", "evaluateActivities": "off", "qaRuns": "off" },
       "qaRequest": null,
       "challengePrompt": null
     }
@@ -1008,6 +1017,7 @@ object leaves out is off, and a number it leaves out is no limit.
 | `editLab` | `off`, `on` | Changing the lab: your edits, previews of them, and applying suggested edits, yours or the author's in the host's view. With `off`, suggestions are applied elsewhere, such as in Studio. Author only. |
 | `pasteImages` | `off`, `on` | Pasting images into your chat. The host can't see your UI, so this is yours to enforce; it is also signed as `agent_paste_images`. |
 | `attachDocuments` | `off`, `on` | Attaching documents to your chat. Yours to enforce, as `pasteImages` is; it is also signed as `agent_attach_documents`. |
+| `voiceInput` | `off`, `on` | Speaking a message for the browser to turn into text, as the Web Speech API does. Some browsers send the audio to their maker's speech service, which is why an organization may turn it off. Yours to offer, by the policy in effect. The host enforces it too: your iframe gets `allow="microphone"` only when a policy the user can be under has it `on` ([section 3](#3-embedding-model)). |
 | `learnerNotice` | `required`, `notRequired` | Whether the learner accepted a consent notice before your tab opened. The host shows it; your iframe loads only once it is accepted. |
 | `scope` | `lab`, `subject`, `open` | What the learner may talk to the agent about: this lab, its subject, or anything. Informational: the host can't enforce it, so put it in your model's instructions. |
 | `qaRuns` | `off`, `on` | QA runs. Author only. |
